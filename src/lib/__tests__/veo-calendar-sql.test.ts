@@ -305,13 +305,42 @@ it('coordinates cron leases across owners, recovers expiry and keeps recovery fu
     expect((await db.query<any>("SELECT veo_release_background_job('workspace',$1) ok", [one])).rows[0].ok).toBe(false);
     expect((await db.query<any>("SELECT has_function_privilege('anon','veo_claim_background_job(text,uuid)','EXECUTE') OR has_function_privilege('authenticated','veo_calendar_day_details(uuid,date,uuid)','EXECUTE') exposed")).rows[0].exposed).toBe(false);
 });
-it('cleans only old completed payloads in bounded batches and keeps business records and duplicate keys', async () => {
+it('routes echoes consistently, leaves busy rows alone and rejects corrupted or cross-Page history', async () => {
+    await db.exec('BEGIN');
+    try {
+        const event = (echo: boolean) => JSON.stringify({entry:[{id:'111',standby:[{
+            sender:{id:echo?'111':'007'},recipient:{id:echo?'007':'111'},message:{text:'Kumusta 🎵'}
+        }]}]});
+        await db.query(`INSERT INTO veo_event_inbox(event_key,page_id,occurred_at,received_at,status,payload,lease_until,last_error)
+            SELECT 'archive:'||i,$1,now()-interval '10 days',now()-interval '9 days','done',
+              CASE WHEN i=1 THEN $2::jsonb ELSE $3::jsonb END,CASE WHEN i=3 THEN now() END,CASE WHEN i=4 THEN 'retry' END
+            FROM generate_series(1,4)i`, [page,event(true),event(false)]);
+        expect((await db.query<any>('SELECT suno_history.pack_completed() n')).rows[0].n).toBe(2);
+        expect((await db.query<any>('SELECT suno_history.pack_completed() n')).rows[0].n).toBe(0);
+        const packed = (await db.query<any>("SELECT suno_slot,suno_batch FROM veo_event_inbox WHERE event_key LIKE 'archive:%' AND suno_batch IS NOT NULL")).rows;
+        expect(packed).toHaveLength(2);
+        expect(packed[0]).toEqual(packed[1]);
+        await db.exec('SET LOCAL ROLE service_role');
+        expect((await db.query<any>("SELECT payload FROM suno_event_history WHERE event_key='archive:1'")).rows[0].payload).toEqual(JSON.parse(event(true)));
+        await db.exec('RESET ROLE');
+        expect((await db.query<any>("SELECT has_table_privilege('anon','suno_event_history','SELECT') OR has_table_privilege('authenticated','suno_event_history','SELECT') exposed")).rows[0].exposed).toBe(false);
+        await db.exec('SAVEPOINT wrong_page');
+        await expect(db.query("SELECT suno_history.body($1,'archive:1',$2,$3)",[foreign,packed[0].suno_slot,packed[0].suno_batch])).rejects.toThrow();
+        await db.exec("ROLLBACK TO wrong_page; UPDATE suno_history.batches SET records='{}'");
+        await expect(db.query("SELECT payload FROM suno_event_history WHERE event_key='archive:1'")).rejects.toThrow(/integrity/);
+    } finally { await db.exec('ROLLBACK'); }
+});
+it('losslessly packs only old completed payloads in bounded batches and keeps business records and duplicate keys', async () => {
     const before = (await db.query<any>('SELECT (SELECT count(*) FROM contacts)::int contacts,(SELECT count(*) FROM tags)::int tags,(SELECT count(*) FROM veo_orders)::int orders,(SELECT count(*) FROM veo_payments)::int payments')).rows[0];
     await db.query("INSERT INTO veo_event_inbox(event_key,page_id,occurred_at,received_at,status,payload) VALUES('storage:pending',$1,now()-interval '8 days',now()-interval '8 days','queued','{\"keep\":true}'),('storage:recent',$1,now(),now(),'done','{\"keep\":true}')", [page]);
     await db.query("INSERT INTO veo_event_inbox(event_key,page_id,occurred_at,received_at,status,payload) SELECT 'storage:old:'||i,$1,now()-interval '8 days',now()-interval '8 days','done','{\"discard\":true}' FROM generate_series(1,501) i", [page]);
-    const result = (await db.query<any>('SELECT veo_storage_maintenance() r')).rows[0].r;expect(result.completed_event_payloads_cleared).toBe(500);
+    const result = (await db.query<any>('SELECT veo_storage_maintenance() r')).rows[0].r;expect(result.completed_event_payloads_cleared).toBe(0);
+    expect(result.completed_events_packed).toBe(250);
+    const history = await db.query<any>("SELECT count(*)::int n FROM suno_event_history WHERE event_key LIKE 'storage:old:%' AND payload->>'discard'='true'");
+    expect(history.rows[0].n).toBe(501);
+    expect((await db.query("SELECT DISTINCT shard FROM suno_history.batches")).rows).toHaveLength(2);
     const rows = (await db.query<any>("SELECT event_key,payload FROM veo_event_inbox WHERE event_key LIKE 'storage:%'")).rows;
-    expect(rows).toHaveLength(503);expect(rows.filter(r => r.event_key.startsWith('storage:old:') && Object.keys(r.payload).length)).toHaveLength(1);
+    expect(rows).toHaveLength(503);expect(rows.filter(r => r.event_key.startsWith('storage:old:') && Object.keys(r.payload).length)).toHaveLength(251);
     expect(rows.find(r => r.event_key === 'storage:pending').payload.keep).toBe(true);expect(rows.find(r => r.event_key === 'storage:recent').payload.keep).toBe(true);
     expect((await db.query<any>('SELECT (SELECT count(*) FROM contacts)::int contacts,(SELECT count(*) FROM tags)::int tags,(SELECT count(*) FROM veo_orders)::int orders,(SELECT count(*) FROM veo_payments)::int payments')).rows[0]).toEqual(before);
     expect((await db.query<any>("SELECT count(*)::int n FROM cron.job WHERE jobname='veo-storage-protection'")).rows[0].n).toBe(1);

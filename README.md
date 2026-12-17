@@ -2,6 +2,8 @@ Current Suno financial workflow: **Sales & payments**, with staff earning **20% 
 
 # Sunochatbot
 
+The [December 17 history upgrade](docs/suno-history.md) adds local sharding, lossless event retention, calendar compaction and Owner storage checks. The database migration is installed. The production website returned Vercel HTTP 402 during verification. The new application changes are local pending hosting recovery.
+
 The Veo management workspace integrated into the existing [Sunochatbot](https://sunochatbot.vercel.app) application. This repository deploys to the **sunochatbot** Vercel project and the existing Suno CRM database.
 
 The workspace provides accounts and teams, Page access, contacts and profiles, intake and editor queues, calendars and capacity, receipt and deal review, orders and payments, earnings and incentives, budgets and ad reports, Telegram integration, staff controls, audit history and storage management. See [release details and operational prerequisites](docs/sunochatbot-complete-workspace.md).

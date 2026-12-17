@@ -2,7 +2,7 @@ import { getSupabaseAdmin } from './supabase';
 import { CJ_OWNER_USER_ID } from '@/config/veo-owner';
 import { philippineDate, uuid } from './veo-workspace';
 
-export const commissionRule = { qualified_rate: 40, default_rate: 35, qualification: 'both_personal_closed_and_done_targets', timezone: 'Asia/Manila', team_override: false };
+export const commissionRule = { basis: 'verified_direct_sales', song_rate: 20, tip_rate: 50, extra_rate: 50, revision_rate: 20, timezone: 'Asia/Manila', team_override: false };
 const unavailable = (message: string, status = 503, cause?: unknown) => Object.assign(new Error(message), { status, ...(cause ? { cause } : {}) });
 
 export async function connectedVeoTenant(tenant: string, db?: ReturnType<typeof getSupabaseAdmin>) {
@@ -14,7 +14,7 @@ export async function connectedVeoTenant(tenant: string, db?: ReturnType<typeof 
 }
 
 // Only the two authenticated servers can read this directory. The financial
-// ledger stays in VEO; reports and eligible submissions are shared separately.
+// ledger stays in Suno; reports and eligible submissions are shared separately.
 export async function veoDirectory(tenant: string, db = getSupabaseAdmin()) {
     const connection = await connectedVeoTenant(tenant, db);
     async function read(query: () => any) {
@@ -84,7 +84,7 @@ export async function veoDirectory(tenant: string, db = getSupabaseAdmin()) {
         return chat && currentTeams.some(t => String(t.telegram_chat_id) === String(chat) && inBranch(t.manager_id, account.user_id)) ? chat : null;
     }
     return { ok: true, tenant_id: tenant, name: connection.name, launch_at: connection.launch_at,
-        checked_at: new Date().toISOString(), source: 'VEO database', read_only: true, commission_rule: commissionRule, telegram_workflow_version: 3,
+        checked_at: new Date().toISOString(), source: 'Suno database', read_only: true, commission_rule: commissionRule, telegram_workflow_version: 3,
         account_coverage: { enabled_accounts: active.length, disabled_login_accounts: accounts.length - active.length },
         telegram_sync: { configured: sync.length === 1, ...(sync[0] || {}) },
         accounts: active.map(a => ({ ...a, name: names.get(a.user_id)?.name || 'Unknown name',

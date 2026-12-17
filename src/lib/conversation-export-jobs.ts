@@ -451,7 +451,7 @@ export async function processOneConversationExportBatch(
         const historySource = job.history_source || (job.next_cursor?.startsWith('veo-events:') ? 'event_inbox' : process.env.SUNO_HISTORY_SOURCE === 'meta' ? 'meta' : process.env.VEO_WORKSPACE_ENABLED === 'true' ? 'event_inbox' : 'meta');
         if (historySource === 'event_inbox') {
             const offset = job.next_cursor?.startsWith('veo-events:') ? Number(job.next_cursor.slice(11)) : 0;
-            const events = await supabase.from('veo_event_inbox').select('event_key,occurred_at,payload').eq('page_id', job.page_id)
+            const events = await supabase.from('suno_event_history').select('event_key,occurred_at,payload').eq('page_id', job.page_id)
                 .order('occurred_at').order('event_key').range(offset, offset + 249);
             if (events.error) throw new Error('Launch-period event export unavailable');
             const selectedContacts = job.scope === 'selected' ? await loadContacts(job.page_id, contactIds) : [];

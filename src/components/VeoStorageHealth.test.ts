@@ -4,6 +4,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('next/link', () => ({ default: ({ children, ...props }: any) => createElement('a', props, children) }));
 import Health from './VeoStorageHealth';
 let view: ReactTestRenderer;
+it('distinguishes local calendar partitions and stored history from a second database', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ status:'healthy', history:{
+        slots:1024,inbox_bytes:35000000,last_event_at:null,
+        shards:[0,1].map(id=>({id,calendar_bytes:18000000,archive_bytes:1500000,packed:20,raw_bytes:2600000,stored_bytes:1000000}))
+    }})));
+    await act(async () => { view = create(createElement(Health)); });
+    expect(view.root.findAllByType('h4')).toHaveLength(2);
+    const text=JSON.stringify(view.toJSON());
+    expect(text).toContain('share one Suno database');
+    expect(text).toContain('2.6 MB');
+    expect(text).toContain('1.0 MB');
+});
 afterEach(async () => { if (view) await act(async () => view.unmount());vi.unstubAllGlobals(); });
 it('keeps a healthy compact check quiet while making critical or stale storage visible', async () => {
     let healthy = true;vi.stubGlobal('fetch', vi.fn(async () => Response.json({ status: healthy ? 'healthy' : 'critical', maintenance_healthy: true, metrics_fresh: healthy, resource_metrics_fresh: true, resource_pressure: false, optional_work_paused: !healthy, database_bytes: 89000000, database_budget_bytes: 500000000, disk_size_bytes: 2000000000, disk_available_bytes: healthy ? 1500000000 : 200000000 })));

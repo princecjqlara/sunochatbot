@@ -19,7 +19,7 @@ function database(tables: Record<string, any[]>, errorTable?: string) {
     });
     return calls;
 }
-it('binds the shared VEO directory to CJ’s launched tenant and never selects credentials or page tokens', async () => {
+it('binds the Suno directory to CJ’s launched tenant and never selects credentials or page tokens', async () => {
     const calls = database({ veo_tenants: [{ id: tenant, owner_id: CJ_OWNER_USER_ID, name: 'VEO', launch_at: '2026-11-05T00:00:00Z' }],
         veo_accounts: [{ user_id: member, tenant_id: tenant, active: true, role: 'member', parent_id: 'manager', telegram_username: 'declared' }, { user_id: 'manager', tenant_id: tenant, active: true, role: 'manager', parent_id: CJ_OWNER_USER_ID }, { user_id: CJ_OWNER_USER_ID, tenant_id: tenant, active: true, role: 'owner', parent_id: null }],
         users: [{ id: member, name: 'Worker', is_active: true }, { id: 'manager', is_active: true }, { id: CJ_OWNER_USER_ID, is_active: true }],
@@ -28,7 +28,7 @@ it('binds the shared VEO directory to CJ’s launched tenant and never selects c
         user_pages: [member, 'manager', CJ_OWNER_USER_ID].map(user_id => ({ user_id, page_id: 'page' })), veo_attendance: [] });
     const data = await veoDirectory(tenant);
     expect(data.accounts[0]).toMatchObject({ name: 'Worker', telegram_user_id: 42, telegram_username_verified: false, page_ids: ['page'] });
-    expect(data.commission_rule).toMatchObject({ qualified_rate: 40, default_rate: 35, team_override: false });
+    expect(data.commission_rule).toMatchObject({ basis: 'verified_direct_sales', song_rate: 20, tip_rate: 50, extra_rate: 50, revision_rate: 20, team_override: false });
     expect(calls.every(([, fields]) => !/\*|password|token|email/.test(fields))).toBe(true);
     database({ veo_tenants: [{ id: tenant, owner_id: 'another-owner', launch_at: '2026-11-05T00:00:00Z' }] });
     await expect(connectedVeoTenant(tenant)).rejects.toMatchObject({ status: 403 });

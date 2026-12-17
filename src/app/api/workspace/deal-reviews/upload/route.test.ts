@@ -29,10 +29,16 @@ it('allows a member receipt during the live bulk pause after checking seller and
     expect(m.rpc.mock.calls[0][1]).toEqual({ p_actor: id(1), p_contact: id(2), p_seller: id(1) });
     expect(m.upload).toHaveBeenCalledOnce();
 });
-it('blocks a critical disk before reserving or uploading an image', async () => {
+it('blocks a critical database with stale disk measurements before reserving or uploading an image', async () => {
     storage.status = 'critical';
     const response = await POST(request());
-    expect(response.status).toBe(503);expect((await response.json()).error).toContain('nearly full');
+    expect(response.status).toBe(503);expect((await response.json()).error).toContain('successful storage check');
+    expect(m.from).not.toHaveBeenCalled();expect(m.upload).not.toHaveBeenCalled();
+});
+it('blocks a measured low disk before reserving or uploading an image', async () => {
+    storage = { ...storage, status:'healthy', metrics_fresh:true, disk_size_bytes:2000000000, disk_available_bytes:250000000 };
+    const response = await POST(request());
+    expect(response.status).toBe(503);expect((await response.json()).error).toContain('free disk space is low');
     expect(m.from).not.toHaveBeenCalled();expect(m.upload).not.toHaveBeenCalled();
 });
 it('keeps revoked member access, cross-origin requests and invalid image contents out of storage', async () => {

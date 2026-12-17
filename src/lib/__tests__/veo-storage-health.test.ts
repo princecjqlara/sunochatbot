@@ -28,7 +28,7 @@ it.each(['healthy', 'warning', 'unknown'])('accepts bounded receipt uploads duri
     expect(await requireStorageForReceipt({ rpc: async () => ({ data: state }) })).toEqual(state);
     await expect(requireStorageForOptionalWork({ rpc: async () => ({ data: state }) })).rejects.toMatchObject({ status: 503 });
 });
-it('still stops receipt uploads at the critical storage threshold or with unavailable capacity', async () => {
+it('requires fresh physical headroom above the bulk budget or with unavailable capacity', async () => {
     for (const result of [{ error: { message: 'offline' } }, { data: {} },
         { data: { status: 'unknown', database_bytes: null } },
         { data: { status: 'critical', database_bytes: 338900659 } },
@@ -44,4 +44,25 @@ it('reserves warning-level storage for live work while keeping receipt intake av
 });
 it('rejects unavailable and invalid bulk capacity measurements',async()=>{
  for(const database_bytes of [undefined,null,0,-1,1.5,NaN,Infinity])await expect(requireStorageForBulkImport({rpc:async()=>({data:{optional_work_paused:false,database_bytes}})})).rejects.toMatchObject({code:'STORAGE_ATTENTION'});
+});
+it('reserves safe physical headroom for receipts while a full bulk budget stays paused', async () => {
+    const state = { status: 'critical', database_bytes: 470000000, optional_work_paused: true,
+        metrics_fresh: true, disk_size_bytes: 2077073408, disk_available_bytes: 1262624768 };
+    const db = { rpc: async () => ({ data: state }) };
+    expect(await requireStorageForReceipt(db)).toBe(state);
+    await expect(requireStorageForOptionalWork(db)).rejects.toMatchObject({ code: 'STORAGE_ATTENTION' });
+    await expect(requireStorageForBulkImport(db)).rejects.toMatchObject({ code: 'STORAGE_ATTENTION' });
+});
+it('blocks low, stale, missing and impossible physical headroom above the bulk cutoff', async () => {
+    const state = { status: 'critical', database_bytes: 470000000, metrics_fresh: true,
+        disk_size_bytes: 2077073408, disk_available_bytes: 1262624768 };
+    for (const patch of [{ metrics_fresh: false }, { disk_available_bytes: 536870912 },
+        { disk_available_bytes: 600000000 }, { disk_available_bytes: null }, { disk_available_bytes: 3000000000 },
+        { disk_size_bytes: 0 }, { disk_size_bytes: undefined }, { disk_available_bytes: NaN }]) {
+        await expect(requireStorageForReceipt({ rpc: async () => ({ data: { ...state, ...patch } }) })).rejects.toMatchObject({ code: 'STORAGE_ATTENTION' });
+    }
+});
+it('honors low physical disk space even if the data budget status is healthy', async () => {
+    await expect(requireStorageForReceipt({ rpc: async () => ({ data: { status: 'healthy', database_bytes: 100000000,
+        metrics_fresh: true, disk_size_bytes: 2000000000, disk_available_bytes: 200000000 } }) })).rejects.toThrow('free disk space');
 });

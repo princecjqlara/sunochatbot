@@ -3,6 +3,8 @@ import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {requestDeadline} from '@/lib/request-deadline';
+import { useHourlyReportRefresh } from '@/lib/use-hourly-report-refresh';
+import VeoStorageHealth from './VeoStorageHealth';
 const field='block w-full rounded border border-slate-300 bg-white p-2 text-sm';
 const box='space-y-3 rounded-xl border bg-white p-5';
 const today=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
@@ -15,6 +17,7 @@ export default function SunoOperationsReport({view='insights'}:{view?:string}){
  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[page,setPage]=useState(params.get('page_id')||''),[day,setDay]=useState(today),[refresh,setRefresh]=useState(0);
  const [data,setData]=useState<any>(null),[pages,setPages]=useState<any[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState('');
  const [worker,setWorker]=useState(params.get('worker_id')||''),[metric,setMetric]=useState('songs_sent'),[currency,setCurrency]=useState('PHP');
+ useHourlyReportRefresh(()=>{if(!saving&&!loading)setRefresh(v=>v+1);},true,JSON.stringify([view,page,from,to,day]));
  const key=JSON.stringify([from,to,page,day,refresh]),current=data?.request_key===key?data:null;
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');setNotice('');
@@ -38,6 +41,7 @@ export default function SunoOperationsReport({view='insights'}:{view?:string}){
  return <div className="dashboard-page space-y-6">
   <header className="flex flex-wrap justify-between gap-3"><div><p className="text-xs uppercase tracking-widest text-slate-500">SUNO / Reports</p><h1 className="mt-2 text-3xl font-bold">{titles[view]||titles.insights}</h1><p className="mt-2 text-sm text-slate-600">Sales, song work and the records behind each result.</p></div><button className="self-start rounded border bg-white px-4 py-2 text-sm disabled:opacity-40" disabled={loading||saving} onClick={()=>setRefresh(v=>v+1)}>Refresh report</button></header>
   <nav aria-label="Suno reports" className="flex flex-wrap gap-4 text-sm">{['dashboard','insights','calendar','capacity',...(supervisor?['performance','rankings']:[]),...(executive?['budget']:[])].map(v=><Link prefetch={false} key={v} className="underline" aria-current={view===v?'page':undefined} href={v==='insights'?'/dashboard/insights':'/dashboard/workspace?view='+v}>{titles[v]}</Link>)}<Link className="underline" href="/dashboard/workspace?view=sales">Sales & payments</Link><Link className="underline" href="/dashboard/workspace?view=songs">Song work & revisions</Link></nav>
+  {view==='dashboard'&&current?.scope.role==='owner'&&<VeoStorageHealth compact />}
   <div className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-3">
    <label>From · PHT<input type="date" className={field} min={data?.launch_date} max={to||data?.to} value={from||data?.from||''} onChange={e=>setFrom(e.target.value)} /></label>
    <label>Through · PHT<input type="date" className={field} min={from||data?.from} max={today()} value={to||data?.to||''} onChange={e=>setTo(e.target.value)} /></label>

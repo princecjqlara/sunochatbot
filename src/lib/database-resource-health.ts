@@ -22,3 +22,18 @@ export function parseDatabaseResourceMetrics(source: string) {
     return { resource_metrics_available: true as const, memory_total_bytes: Math.round(total), memory_available_bytes: Math.round(available),
         swap_total_bytes: Math.round(swapTotal), swap_free_bytes: Math.round(swapFree), cpu_count: cpus.size, load_5m: load };
 }
+
+export function parseStorageMetrics(source: string) {
+    const values = new Map<string, number>();
+    for (const line of source.split('\n')) {
+        const sample = /^(node_filesystem_size_bytes|node_filesystem_avail_bytes|pg_wal_size_mb)(?:\{([^}]*)\})?\s+([\d.eE+-]+)(?:\s|$)/.exec(line);
+        if (!sample || sample[1].startsWith('node_') && !/(?:^|,)mountpoint="\/data"(?:,|$)/.test(sample[2] || '')) continue;
+        const value = Number(sample[3]);if (!Number.isFinite(value) || value < 0) continue;
+        if (values.has(sample[1])) throw Error('Ambiguous database disk metrics');
+        values.set(sample[1], value);
+    }
+    const size = values.get('node_filesystem_size_bytes'), available = values.get('node_filesystem_avail_bytes');
+    if (!size || available == null || available > size) throw Error('Database disk metrics unavailable');
+    return { available: true, disk_size_bytes: Math.round(size), disk_available_bytes: Math.round(available), wal_bytes: values.has('pg_wal_size_mb') ? Math.round(values.get('pg_wal_size_mb')! * 1048576) : null,
+        ...parseDatabaseResourceMetrics(source) };
+}

@@ -28,6 +28,7 @@ const VeoNewClients = dynamic(() => import('@/components/VeoNewClients'), { load
 const VeoTelegramGroups = dynamic(() => import('@/components/VeoTelegramGroups'), { loading: PanelLoading });
 const VeoClientDrawer = dynamic(() => import('@/components/VeoClientDrawer'), { loading: PanelLoading });
 const VeoStorageHealth = dynamic(() => import('@/components/VeoStorageHealth'), { loading: PanelLoading });
+const SunoHistoryLookup = dynamic(() => import('@/components/SunoHistoryLookup'), { loading: PanelLoading });
 const SunoSalesWorkspace = dynamic(() => import('@/components/SunoSalesWorkspace'), { loading: PanelLoading });
 const SunoSongWork = dynamic(() => import('@/components/SunoSongWork'), { loading: PanelLoading });
 const SunoOperationsReport = dynamic(() => import('@/components/SunoOperationsReport'), { loading: PanelLoading });
@@ -177,6 +178,7 @@ function Workspace() {
         {message && <p role="status" className="rounded border bg-amber-50 p-3">{message}</p>}
         {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"><p>{loadError} These are the last loaded results.</p><button type="button" className="btn" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
         {isOwner && ['dashboard', 'sync'].includes(activeView) && <VeoStorageHealth compact={activeView === 'dashboard'} />}
+        {isOwner && activeView === 'sync' && <SunoHistoryLookup pages={pages} />}
         {activeView === 'new_clients' && <VeoNewClients scope={data.scope} pages={pages} initialContactId={params.get('contact_id') || ''} onOpenClient={setDrawerContact} />}
         {activeView === 'telegram' && <VeoTelegramGroups />}
         {['receipts', 'salary'].includes(activeView) && <VeoReceiptInbox scope={data.scope} accounts={data.accounts} compact={activeView === 'salary'} initialContactId={params.get('contact_id') || ''} initialKind={params.get('receipt_kind') === 'done' ? 'done' : 'closed'} />}
