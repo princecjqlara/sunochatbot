@@ -1,6 +1,14 @@
 # Suno cron and background-work register
 
-## Implementation update — November 15
+## Vercel Hobby schedule, December 19
+
+The Suno web app declares 18 daily jobs in [vercel.json](../vercel.json). Each route has its own UTC hour. Vercel can invoke the job at any point in that hour. The earlier schedules below are historical. The release test checks each route for a single daily schedule and detects overlapping hours.
+
+Incoming Facebook and Telegram webhooks still run when requests arrive. Background recovery, queued follow-ups, campaigns, imports, exports and reporting may wait until their next daily window. This schedule cannot guarantee time-sensitive sends or frequent retries. A job can also skip work when its feature flag is off or credentials are missing.
+
+The Suno database runs its own maintenance and history overflow jobs. Keep the independent [storage monitor](suno-history.md) running because a daily database-health call cannot keep the three-minute workload readings fresh. Do not enable a second sender for the same queue.
+
+## Historical implementation update — November 15
 
 The new deployment configuration now declares **16 schedules for 17 routes**. The original audit below remains as baseline evidence. `/follow-up-automations`, `/campaign-scheduled` and `/campaign-loop` have minute schedules; `/exports` runs every two minutes. `/sync` remains a manual/recovery endpoint; current identities and first-inquiry evidence have dedicated workers. These are source declarations, not installed live timers.
 

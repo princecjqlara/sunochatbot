@@ -6,75 +6,75 @@
   "crons": [
     {
       "path": "/api/cron/receipt-photos",
-      "schedule": "* * * * *"
+      "schedule": "0 19 * * *"
     },
     {
       "path": "/api/cron/sync",
-      "schedule": "* * * * *"
+      "schedule": "0 20 * * *"
     },
     {
       "path": "/api/cron/follow-up-automations",
-      "schedule": "* * * * *"
+      "schedule": "0 2 * * *"
     },
     {
       "path": "/api/cron/campaign-scheduled",
-      "schedule": "* * * * *"
+      "schedule": "0 1 * * *"
     },
     {
       "path": "/api/cron/campaign-loop",
-      "schedule": "* * * * *"
+      "schedule": "0 5 * * *"
     },
     {
       "path": "/api/cron/exports",
-      "schedule": "0-59/2 * * * *"
+      "schedule": "0 14 * * *"
     },
     {
       "path": "/api/cron/editor-dispatch",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     },
     {
       "path": "/api/cron/inquiry-history",
-      "schedule": "1-59/2 * * * *"
+      "schedule": "0 17 * * *"
     },
     {
       "path": "/api/cron/quotas",
-      "schedule": "1-59/5 * * * *"
+      "schedule": "0 22 * * *"
     },
     {
       "path": "/api/cron/incentives",
-      "schedule": "* * * * *"
+      "schedule": "0 16 * * *"
     },
     {
       "path": "/api/cron/database-health",
-      "schedule": "* * * * *"
+      "schedule": "0 21 * * *"
     },
     {
       "path": "/api/cron/meta-ads-sync",
-      "schedule": "2-59/5 * * * *"
+      "schedule": "0 23 * * *"
     },
     {
       "path": "/api/cron/workspace",
-      "schedule": "* * * * *"
+      "schedule": "0 15 * * *"
     },
     {
       "path": "/api/cron/workspace-events",
-      "schedule": "* * * * *"
+      "schedule": "0 6 * * *"
     },
     {
       "path": "/api/cron/contact-identities",
-      "schedule": "* * * * *"
+      "schedule": "0 7 * * *"
     },
     {
       "path": "/api/cron/contact-profiles",
-      "schedule": "0-58/2 * * * *"
+      "schedule": "0 18 * * *"
     },
     {
       "path": "/api/cron/messaging-auto-tag",
-      "schedule": "* * * * *"
+      "schedule": "0 8 * * *"
     },
     {
       "path": "/api/cron/chatbot",
-      "schedule": "* * * * *"
+      "schedule": "0 4 * * *"
     }
   ],
   "functions": {
