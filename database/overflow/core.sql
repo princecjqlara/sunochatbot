@@ -1,12 +1,21 @@
--- Optional second-project extension to 202612170101. Requires a dedicated
+-- Two-destination history extension to 202612170101. Requires a dedicated
 -- postgres_fdw server and user mapping, pgcrypto in extensions and Vault.
 -- Install with automatic transfers disabled. Reads never depend on the switch.
 BEGIN;
 SET LOCAL lock_timeout='1s';
-CREATE FOREIGN TABLE suno_history.remote_objects(locator bytea,envelope bytea)
- SERVER suno_history_owner OPTIONS(schema_name 'suno_cold',table_name 'objects');
-CREATE FOREIGN TABLE suno_history.remote_capacity(bytes bigint)
- SERVER suno_history_owner OPTIONS(schema_name 'suno_cold',table_name 'capacity');
+CREATE TABLE suno_history.remote_objects(shard smallint NOT NULL, locator bytea NOT NULL, envelope bytea NOT NULL)
+ PARTITION BY LIST(shard);
+CREATE FOREIGN TABLE suno_history.remote_objects_a PARTITION OF suno_history.remote_objects FOR VALUES IN (0)
+ SERVER suno_history_a OPTIONS(schema_name 'suno_cold',table_name 'objects');
+CREATE FOREIGN TABLE suno_history.remote_objects_b PARTITION OF suno_history.remote_objects FOR VALUES IN (1)
+ SERVER suno_history_b OPTIONS(schema_name 'suno_cold',table_name 'objects');
+CREATE FOREIGN TABLE suno_history.capacity_a(bytes bigint)
+ SERVER suno_history_a OPTIONS(schema_name 'suno_cold',table_name 'capacity');
+CREATE FOREIGN TABLE suno_history.capacity_b(bytes bigint)
+ SERVER suno_history_b OPTIONS(schema_name 'suno_cold',table_name 'capacity');
+CREATE VIEW suno_history.remote_capacity AS
+ SELECT 0::smallint shard, bytes FROM suno_history.capacity_a UNION ALL
+ SELECT 1::smallint shard, bytes FROM suno_history.capacity_b;
 CREATE TABLE suno_history.overflow_policy(
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
  enabled boolean NOT NULL DEFAULT false,
@@ -47,7 +56,7 @@ LANGUAGE plpgsql STABLE STRICT SET search_path=pg_catalog AS $$
 DECLARE content bytea; result jsonb;
 BEGIN
  IF address IS DISTINCT FROM suno_history.archive_locator(b) THEN RAISE EXCEPTION 'Archive identity mismatch'; END IF;
- SELECT envelope INTO STRICT content FROM suno_history.remote_objects WHERE locator=address;
+ SELECT envelope INTO STRICT content FROM suno_history.remote_objects WHERE shard=b.shard AND locator=address;
  IF content IS NULL OR octet_length(content)>1048576 THEN RAISE EXCEPTION 'Invalid archive envelope'; END IF;
  result:=convert_from(extensions.pgp_sym_decrypt_bytea(content,suno_history.archive_secret()),'UTF8')::jsonb;
  IF sha256(convert_to(result::text,'UTF8')) IS DISTINCT FROM b.digest THEN RAISE EXCEPTION 'Archive digest mismatch'; END IF;
@@ -102,13 +111,23 @@ BEGIN
    WHERE a.records<>'{}' AND NOT EXISTS(SELECT FROM suno_history.placement l WHERE l.shard=a.shard AND l.batch=a.id)
    ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED;
  IF NOT FOUND THEN RETURN 'no_eligible_batches'; END IF;
- SELECT bytes INTO STRICT dest FROM suno_history.remote_capacity;
- IF dest IS NULL OR dest<=0 OR dest+2097152>=350000000 THEN RETURN 'destination_full'; END IF;
+ SELECT bytes INTO STRICT dest FROM suno_history.remote_capacity WHERE shard=b.shard;
+ IF dest IS NULL OR dest<=0 OR dest+2097152>=350000000 THEN
+  -- Never spill across the routing boundary. Allow work on the other shard.
+  SELECT a.* INTO b FROM suno_history.batches a JOIN public.pages p
+    ON p.id=a.page_id AND p.veo_tenant_id=a.tenant_id
+    WHERE a.shard<>b.shard AND a.records<>'{}' AND NOT EXISTS(
+     SELECT FROM suno_history.placement l WHERE l.shard=a.shard AND l.batch=a.id)
+    ORDER BY a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED;
+  IF NOT FOUND THEN RETURN 'destination_full'; END IF;
+  SELECT bytes INTO STRICT dest FROM suno_history.remote_capacity WHERE shard=b.shard;
+  IF dest IS NULL OR dest<=0 OR dest+2097152>=350000000 THEN RETURN 'destination_full'; END IF;
+ END IF;
  IF sha256(convert_to(b.records::text,'UTF8')) IS DISTINCT FROM b.digest THEN RAISE EXCEPTION 'Invalid source'; END IF;
  address:=suno_history.archive_locator(b);
- IF NOT EXISTS(SELECT FROM suno_history.remote_objects WHERE locator=address) THEN
-  INSERT INTO suno_history.remote_objects(locator,envelope)
-    VALUES(address,extensions.pgp_sym_encrypt_bytea(convert_to(b.records::text,'UTF8'),
+ IF NOT EXISTS(SELECT FROM suno_history.remote_objects WHERE shard=b.shard AND locator=address) THEN
+  INSERT INTO suno_history.remote_objects(shard,locator,envelope)
+    VALUES(b.shard,address,extensions.pgp_sym_encrypt_bytea(convert_to(b.records::text,'UTF8'),
         suno_history.archive_secret(),'cipher-algo=aes256,compress-algo=1,compress-level=3,s2k-count=65536'));
  END IF;
  IF suno_history.open_batch(b,address) IS DISTINCT FROM b.records THEN RAISE EXCEPTION 'Readback failed'; END IF;
@@ -145,7 +164,8 @@ BEGIN
  RETURN outcome;
 END $$;
 
-REVOKE ALL ON suno_history.remote_objects,suno_history.remote_capacity,suno_history.overflow_policy,
+REVOKE ALL ON suno_history.remote_objects_a,suno_history.remote_objects_b,suno_history.capacity_a,suno_history.capacity_b,
+ suno_history.remote_objects,suno_history.remote_capacity,suno_history.overflow_policy,
  suno_history.placement FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION suno_history.archive_secret(),suno_history.archive_locator(suno_history.batches),
  suno_history.open_batch(suno_history.batches,bytea),suno_history.transfer_one(),suno_history.overflow_tick()

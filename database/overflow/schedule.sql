@@ -11,7 +11,7 @@ BEGIN
   RAISE EXCEPTION 'Disable movement before installing the schedule';
  END IF;
  PERFORM suno_history.archive_secret();
- IF NOT EXISTS(SELECT FROM suno_history.remote_capacity WHERE bytes>0 AND bytes+2097152<350000000) THEN
+ IF (SELECT count(DISTINCT shard) FROM suno_history.remote_capacity WHERE bytes>0 AND bytes+2097152<350000000)<>2 THEN
   RAISE EXCEPTION 'Destination unavailable or full';
  END IF;
 END $guard$;

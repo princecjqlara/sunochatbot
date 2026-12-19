@@ -60,9 +60,10 @@ try {
         if(cfg.enabled && (!cfg.recent || !['below_threshold','staged','published'].includes(cfg.last_result)))
             report.attention.push('overflow_check');
         if(cfg.enabled){
-            const {bytes}=await row('SELECT bytes FROM suno_history.remote_capacity');
-            report.overflow.destination_bytes=Number(bytes);
-            if(!(Number(bytes)>0 && Number(bytes)+2097152<350000000))report.attention.push('destination_capacity');
+            const destinations=(await db.query('SELECT shard,bytes::int FROM suno_history.remote_capacity ORDER BY shard')).rows;
+            report.overflow.destinations=destinations;
+            if(destinations.length!==2 || destinations.some(({shard,bytes},i)=>shard!==i || !(bytes>0 && bytes+2097152<350000000)))
+                report.attention.push('destination_capacity');
         }
     }
     if(!installed || !scheduled || !report.overflow.enabled)report.attention.push('automatic_overflow_inactive');

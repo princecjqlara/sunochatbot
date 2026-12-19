@@ -11,6 +11,7 @@ CREATE SCHEMA suno_cold;
 REVOKE ALL ON SCHEMA suno_cold FROM PUBLIC;
 GRANT USAGE ON SCHEMA suno_cold TO suno_archive_writer;
 CREATE TABLE suno_cold.objects(
+ shard smallint NOT NULL CHECK (shard IN (0,1)),
  locator bytea PRIMARY KEY CHECK(octet_length(locator)=32),
  envelope bytea NOT NULL CHECK(octet_length(envelope) BETWEEN 64 AND 1048576)
 );

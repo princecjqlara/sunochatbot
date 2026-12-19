@@ -17,7 +17,9 @@ await new Promise(ok=>listener.listen(0,'127.0.0.1',ok));
 const {port}=listener.address();
 await new Promise(ok=>listener.close(ok));
 const client=database=>new pg.Client({host:'127.0.0.1',user:'postgres',password,database,port,ssl:false,connectionTimeoutMillis:4000});
-const db=client('postgres'),owner=client('archive_test');
+const db=client('postgres'),owner=client('archive_test'),second=client('archive_second');
+const archives=[owner,second];
+const both=sql=>Promise.all(archives.map(conn=>conn.query(sql)));
 const read=file=>readFileSync(file,'utf8').replace(/\r/g,'');
 const command=(name,args)=>{
     const exe=join(bin,name+(process.platform==='win32'?'.exe':''));
@@ -42,14 +44,18 @@ try {
     await db.connect();
     assert.match(await one('SHOW server_version'),/^17\./);
     await db.query('CREATE DATABASE archive_test');
+    await db.query('CREATE DATABASE archive_second');
     await db.query("CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE ROLE suno_archive_writer LOGIN PASSWORD '"+password+"'");
-    await owner.connect();
-    await owner.query(read('database/overflow/owner.sql'));
+    await Promise.all(archives.map(c=>c.connect()));
+    await both(read('database/overflow/owner.sql'));
     const page='10000000-0000-4000-8000-000000000001';
     await db.query(`CREATE SCHEMA extensions;CREATE EXTENSION pgcrypto SCHEMA extensions;CREATE EXTENSION postgres_fdw;
-      CREATE SERVER suno_history_owner FOREIGN DATA WRAPPER postgres_fdw
+      CREATE SERVER suno_history_a FOREIGN DATA WRAPPER postgres_fdw
         OPTIONS (host '127.0.0.1',port '${port}',dbname 'archive_test',connect_timeout '3');
-      CREATE USER MAPPING FOR CURRENT_USER SERVER suno_history_owner OPTIONS(user 'suno_archive_writer',password '${password}');
+      CREATE USER MAPPING FOR CURRENT_USER SERVER suno_history_a OPTIONS(user 'suno_archive_writer',password '${password}');
+      CREATE SERVER suno_history_b FOREIGN DATA WRAPPER postgres_fdw
+        OPTIONS (host '127.0.0.1',port '${port}',dbname 'archive_second',connect_timeout '3');
+      CREATE USER MAPPING FOR CURRENT_USER SERVER suno_history_b OPTIONS(user 'suno_archive_writer',password '${password}');
       CREATE TABLE pages(id uuid PRIMARY KEY, veo_tenant_id uuid);
       INSERT INTO pages VALUES('${page}',gen_random_uuid());
       CREATE SCHEMA vault;CREATE VIEW vault.decrypted_secrets AS SELECT 'suno_overflow_key_v1' AS name,repeat('a',64) AS decrypted_secret;
@@ -94,13 +100,13 @@ try {
     assert.equal(await one('SELECT suno_history.pack_completed()'),50);
     const state=async()=>one('SELECT md5(jsonb_agg(to_jsonb(t) ORDER BY event_key)::text) FROM public.suno_event_history t');
     const before=await state();
-    await owner.query('CREATE OR REPLACE VIEW suno_cold.capacity AS SELECT 349999999::bigint AS bytes');
+    await both('CREATE OR REPLACE VIEW suno_cold.capacity AS SELECT 349999999::bigint AS bytes');
     await tick('destination_full');
-    assert.equal(await one('SELECT count(*) FROM suno_cold.objects',owner),'0');
-    await owner.query('CREATE OR REPLACE VIEW suno_cold.capacity AS SELECT pg_database_size(current_database()) AS bytes');
+    for(const c of archives)assert.equal(await one('SELECT count(*) FROM suno_cold.objects',c),'0');
+    await both('CREATE OR REPLACE VIEW suno_cold.capacity AS SELECT pg_database_size(current_database()) AS bytes');
     await db.query("CREATE OR REPLACE VIEW vault.decrypted_secrets AS SELECT 'suno_overflow_key_v1' AS name,repeat('b',64) AS decrypted_secret");
     await tick('retry');
-    assert.equal(await one('SELECT count(*) FROM suno_cold.objects',owner),'0');
+    for(const c of archives)assert.equal(await one('SELECT count(*) FROM suno_cold.objects',c),'0');
     await db.query("CREATE OR REPLACE VIEW vault.decrypted_secrets AS SELECT 'suno_overflow_key_v1' AS name,repeat('a',64) AS decrypted_secret");
     const competing=client('postgres');
     await competing.connect();
@@ -114,10 +120,10 @@ try {
     await db.query('ROLLBACK');
     assert.equal(await state(),before);
     await tick('staged');
-    await owner.query('CREATE TABLE saved AS TABLE suno_cold.objects; UPDATE suno_cold.objects SET envelope=decode(repeat(\'00\',80),\'hex\')');
+    await both('CREATE TABLE saved AS TABLE suno_cold.objects; UPDATE suno_cold.objects SET envelope=decode(repeat(\'00\',80),\'hex\')');
     await tick('retry');
     assert.equal(await state(),before);
-    await owner.query('UPDATE suno_cold.objects o SET envelope=s.envelope FROM saved s WHERE o.locator=s.locator');
+    await both('UPDATE suno_cold.objects o SET envelope=s.envelope FROM saved s WHERE o.locator=s.locator');
     await db.query('UPDATE suno_history.overflow_policy SET start_bytes=350000000');
     await tick('published'); // finish the verified pending transfer below threshold
     await tick('below_threshold');
@@ -130,15 +136,18 @@ try {
     assert.equal(await one("SELECT count(*) FROM veo_event_inbox WHERE status='queued' AND payload<>'{}' AND suno_batch IS NULL"),'1');
     assert.equal(await one("SELECT has_function_privilege('service_role','suno_history.overflow_tick()','EXECUTE')"),false);
     assert.equal(await one("SELECT has_table_privilege('suno_archive_writer','suno_cold.objects','DELETE')",owner),false);
+    for(const [shard,c] of archives.entries()){
+        assert.deepEqual((await c.query('SELECT shard FROM suno_cold.objects')).rows,[{shard}]);
+    }
     await db.query('UPDATE suno_history.overflow_policy SET enabled=false');
     await tick('disabled');
     assert.equal(await state(),before);
-    await owner.query('DELETE FROM suno_cold.objects');
+    await both('DELETE FROM suno_cold.objects');
     await assert.rejects(state(),/no rows/);
     console.log('OK 50 exact history reads, 1 queued event retained, missing archive rejected');
 } catch(e) {
     console.error(e.code||'test',e.message,e.where?.slice(0,180));process.exitCode=1;
 } finally {
-    await Promise.all([db.end(),owner.end()]);
+    await Promise.all([db.end(),owner.end(),second.end()]);
     if(started)command('pg_ctl',['stop','-D',data,'-m','fast','-w']);
 }
