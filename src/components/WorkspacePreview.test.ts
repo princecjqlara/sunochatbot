@@ -48,7 +48,7 @@ it('searches sample clients locally and keeps the contact breadcrumb and navigat
 it('falls back to the sample dashboard for unrecognized or malformed destinations', async () => {
     m.params = new URLSearchParams({ page: 'http://[' });
     let view: any; await act(async () => { view = create(createElement(WorkspacePreview)); });
-    try { expect(view.root.findByType('h1').children.join('')).toBe('Suno dashboard'); }
+    try { expect(view.root.findByType('h1').children.join('')).toBe('Teams dashboard'); }
     finally { await act(async () => view.unmount()); }
 });
 

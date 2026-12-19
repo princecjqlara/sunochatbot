@@ -28,3 +28,20 @@ it('uses the PostgreSQL salary signature and keeps salary or directory outages v
     m.rpc.mockResolvedValue({ error: { code: 'PGRST202' } });expect((await GET(request('capacity'))).status).toBe(503);
     m.rpc.mockResolvedValue({ data: {} });m.directory.mockRejectedValue(Error('Unavailable'));expect((await GET(request('capacity'))).status).toBe(503);
 });
+
+it('restricts team names to the signed branch and avoids Veo finance reads on the dashboard', async () => {
+    const teams = [{ id: 'one', manager_id: 'worker', name: 'Team' }];
+    const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(), abortSignal: vi.fn().mockReturnThis(), range: vi.fn().mockResolvedValue({ data: teams }) };
+    m.from.mockReturnValue(query);
+    expect((await (await GET(request('dashboard'))).json()).teams).toEqual([]);
+    expect(m.from).not.toHaveBeenCalled();
+    m.scope.mockResolvedValue({ role: 'team_leader', user_id: 'lead', worker_ids: ['worker'], tenant_id: 'tenant', launch_at: '2026-11-05T00:00:00Z' });
+    expect((await (await GET(request('dashboard', '&manager_id=foreign'))).json()).teams).toEqual(teams);
+    expect(m.from).toHaveBeenCalledWith('veo_teams');
+    expect(query.eq).toHaveBeenCalledWith('tenant_id', 'tenant');
+    expect(query.in).toHaveBeenCalledWith('manager_id', ['lead', 'worker']);
+    expect(m.rpc).not.toHaveBeenCalled();
+    query.range.mockResolvedValue({ error: { message: 'unavailable' } });
+    expect((await GET(request('dashboard'))).status).toBe(503);
+});

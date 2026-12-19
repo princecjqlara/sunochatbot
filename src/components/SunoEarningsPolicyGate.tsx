@@ -1,10 +1,11 @@
 'use client';
+import {salesViews} from '@/lib/suno-navigation';
 import {useEffect,useState,type ReactNode} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 
 export default function SunoEarningsPolicyGate({children}:{children:ReactNode}){
  const path=usePathname(),params=useSearchParams();
- const financial=path==='/dashboard/workspace'&&['salary','earnings','calendar','budget','deals','receipts','sales'].includes(params.get('view')||'');
+ const financial=path==='/dashboard/workspace'&&['salary','earnings','calendar','budget',...salesViews].includes(params.get('view')||'');
  const [policy,setPolicy]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0);
  useEffect(()=>{if(!financial)return;const controller=new AbortController();setError('');
   fetch('/api/workspace/finance-policy',{signal:controller.signal}).then(async r=>{if(!r.ok)throw Error('Earnings settings are unavailable. Please retry.');const p=await r.json();if(!controller.signal.aborted)setPolicy(p);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();

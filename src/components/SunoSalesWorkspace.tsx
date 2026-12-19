@@ -1,4 +1,5 @@
 'use client';
+import WorkspaceAreas from './WorkspaceAreas';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -17,7 +18,7 @@ export default function SunoSalesWorkspace({view='sales'}:{view?:string}){
  const [search,setSearch]=useState(''),[contacts,setContacts]=useState<WorkspaceContact[]>([]),[contactTotal,setContactTotal]=useState(0),[contactOffset,setContactOffset]=useState(0),[finding,setFinding]=useState(false);
  const [formSale,setFormSale]=useState(''),[formAction,setFormAction]=useState('payment'),[paymentTarget,setPaymentTarget]=useState(''),[refundTarget,setRefundTarget]=useState(''),[notice,setNotice]=useState('');
  const requests=useRef(new Map<string,string>()),contactId=params.get('contact_id')||'';
- const earnings=['salary','earnings'].includes(view),calendar=false,heading=earnings?'Earnings':'Sales';
+ const earnings=['salary','earnings'].includes(view),calendar=false,heading=earnings?'Earnings':view==='clients'?'Clients':'Sales & payments';
  useEffect(()=>{const c=new AbortController();Promise.all([
   fetch('/api/pages',{signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Pages are unavailable');return b.pages||[];}),
   fetch('/api/workspace/context?view=sales&accounts=1',{signal:c.signal}).then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Staff are unavailable');return b.accounts||[];})
@@ -36,7 +37,7 @@ export default function SunoSalesWorkspace({view='sales'}:{view?:string}){
  const chooseAction=(value:string)=>{setFormAction(value);setPaymentTarget('');setRefundTarget('');};
  return <div className="dashboard-page space-y-6">
   <header><p className="text-xs uppercase tracking-widest">SUNO / {heading}</p><h1 className="mt-2 text-3xl font-bold">{heading}</h1><p className="mt-2 text-sm text-slate-600">Direct song sales, revision fees, tips and additional services. Staff shares: {SUNO_SALES_POLICY.song}% songs, {SUNO_SALES_POLICY.tip}% tips, {SUNO_SALES_POLICY.extra}% additional services and {SUNO_SALES_POLICY.revision}% revision fees, earned as payments are verified.</p></header>
-  <nav aria-label="Suno sales areas" className="flex flex-wrap gap-4 text-sm underline"><Link href="/dashboard/workspace?view=sales">Sales & payments</Link><Link href="/dashboard/workspace?view=salary">Earnings</Link><Link href="/dashboard/workspace?view=calendar">Sales calendar</Link><Link href="/dashboard/workspace?view=new_clients">Song assignments</Link><Link href="/dashboard/workspace?view=songs">Song work & revisions</Link></nav>
+  <WorkspaceAreas role={report?.scope?.role} view={view} />
   <div className="grid gap-3 sm:grid-cols-4"><label>Page<select className={field} value={page} onChange={e=>{setPage(e.target.value);setOffset(0);setContactOffset(0);setSelected(null);}}><option value="">All assigned Pages</option>{pages.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Payments from · PHT<input type="date" className={field} value={from} max={to} onChange={e=>{setFrom(e.target.value);setOffset(0);}} /></label><label>Through · PHT<input type="date" className={field} value={to} min={from} max={today()} onChange={e=>{setTo(e.target.value);setOffset(0);}} /></label><button className={button+' self-end'} disabled={busy} onClick={()=>setRefresh(v=>v+1)}>Refresh report</button></div>
   {error&&<p role="alert" className="rounded border border-red-200 p-4 text-red-700">{error} <button className="underline" onClick={()=>setRefresh(v=>v+1)}>Retry</button></p>}{notice&&<p role="status" className="rounded border border-green-200 p-4">{notice}</p>}
   {!report&&!error&&<p role="status">Loading Suno sales…</p>}

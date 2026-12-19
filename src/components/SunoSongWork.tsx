@@ -1,4 +1,5 @@
 'use client';
+import WorkspaceAreas from './WorkspaceAreas';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -20,7 +21,7 @@ export default function SunoSongWork(){
   setBusy(true);setError('');setNotice('');try{const r=await fetch('/api/workspace/song-work',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,request_id})});const b=await r.json();if(!r.ok)throw Error(b.error||'Update could not be confirmed. Refresh before retrying.');requests.current.delete(key);setNotice('Song work updated. Payments and recorded earnings are unchanged.');setRetry(v=>v+1);}catch(e:any){setError(e.message);}finally{setBusy(false);}
  }
  return <div className="dashboard-page space-y-6"><header><p className="text-xs uppercase tracking-widest">SUNO / Song work</p><h1 className="mt-2 text-3xl font-bold">Song work & revisions</h1><p className="mt-2 text-sm text-slate-600">Track work on recorded song sales. Reported sent is a staff declaration; it does not confirm client receipt or verify payment.</p></header>
- <nav className="flex flex-wrap gap-4 text-sm underline" aria-label="Song work areas"><Link href="/dashboard/workspace?view=sales">Sales & payments</Link><Link href="/dashboard/workspace?view=new_clients">Song assignments</Link><Link href="/dashboard/workspace?view=salary">Earnings</Link></nav>
+ <WorkspaceAreas role={report?.scope?.role} view={'songs'} />
  <div className="grid gap-3 sm:grid-cols-3"><label>Page<select className={field} value={page} onChange={e=>{setPage(e.target.value);setOffset(0);}}><option value="">All assigned Pages</option>{pages.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Work status<select className={field} value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="all">All statuses</option>{Object.entries(names).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="self-end rounded border px-4 py-2 disabled:opacity-40" disabled={busy} onClick={()=>setRetry(v=>v+1)}>Refresh work</button></div>
  {saleId&&<Link className="text-sm underline" href="/dashboard/workspace?view=songs">Show all songs</Link>}
  {error&&<p role="alert" className="rounded border border-red-200 p-4 text-red-700">{error} <button className="underline" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>}{notice&&<p role="status" className="rounded border border-green-200 p-4">{notice}</p>}

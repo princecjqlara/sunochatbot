@@ -1,0 +1,7 @@
+/* Keep the retained chatbot intact while using the workspace page width and icon. */
+.chatbot > div {
+    @apply max-w-none space-y-6;
+}
+.chatbot > div > div:first-child > div:first-child > div:first-child:has(svg) {
+    @apply h-11 w-11 shrink-0 rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-700 shadow-none;
+}

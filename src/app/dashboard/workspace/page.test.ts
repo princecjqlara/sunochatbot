@@ -16,6 +16,7 @@ async function render(role='member',params='view=sales'){
  m.params=new URLSearchParams(params);
  m.fetch.mockImplementation(async(url:string)=>{const q=new URL(url,'https://suno.example');
   if(q.pathname==='/api/pages')return Response.json({pages:[{id:'page-2',name:'Suno Page'}]});
+  if(q.pathname==='/api/workspace/warnings')return Response.json({workers:[]});
   if(q.pathname==='/api/workspace/sales')return Response.json(sales(role));
   if(q.pathname==='/api/workspace/reports')return Response.json({version:1,scope:scope(role),from:'2026-11-20',to:'2026-11-24',launch_date:'2026-11-05',work_date:'2026-11-24',as_of:'2026-11-24T00:00:00Z',coverage:{source:'Recorded Suno sales'},money:[],daily:[],staff:[],pages:[],plans:[],budgets:[],spend:[],capacity:{},period:{},backlog:{working:0,revisions:0,oldest:[]}});
   if(q.pathname==='/api/workspace/song-work')return Response.json({scope:scope(role),items:[],total:0});
@@ -40,7 +41,7 @@ it.each(['clients','deals','closed','done','receipts'])('opens the Suno Sales fl
  expect(m.fetch.mock.calls.some(([u])=>u.startsWith('/api/workspace/sales?'))).toBe(true);expect(m.fetch.mock.calls.some(([u])=>/\/api\/workspace\/(receipts|deal-reviews)/.test(u))).toBe(false);
 });
 it('opens the Owner dashboard using direct Suno reports without inherited receipt-review requests',async()=>{
- await render('owner','');const text=JSON.stringify(view.toJSON());expect(text).toContain('Suno dashboard');expect(text).toContain('Current production backlog');expect(text).not.toMatch(/Closed Deal|Done Deal|35%|40%/i);
+ await render('owner','');const text=JSON.stringify(view.toJSON());expect(text).toContain('Teams dashboard');expect(text).toContain('Switch workspace area');expect(text).toContain('Team results and song capacity');expect(text).toContain('Current production backlog');expect(text).not.toMatch(/Closed Deal|Done Deal|35%|40%/i);
  expect(m.fetch.mock.calls.some(([u])=>u.startsWith('/api/workspace/reports?'))).toBe(true);
  expect(m.fetch.mock.calls.some(([u])=>/\/api\/workspace\/(operations|deal-reviews|sales)/.test(u))).toBe(false);
 });
@@ -79,4 +80,32 @@ it('opens song assignments using lightweight scope without sales or client-histo
 it('keeps Telegram setup independent of financial report and client-history reads',async()=>{
  await render('owner','view=telegram&contact_id=client');expect(JSON.stringify(view.toJSON())).toContain('Fetch teams and Pages from Jaucian');
  expect(m.fetch.mock.calls.some(([u])=>u==='/api/workspace/telegram-groups')).toBe(true);expect(m.fetch.mock.calls.some(([u])=>u.startsWith('/api/workspace?')||u.startsWith('/api/workspace/sales?'))).toBe(false);
+});
+
+it.each(['manager','member'])('opens the %s dashboard with searchable contacts and a working client drawer', async role=>{
+ await render(role,'');
+ expect(view.root.findByType('h1').children).toEqual(['Dashboard']);
+ expect(view.root.findAllByProps({'aria-label':'Workspace areas'})).toHaveLength(1);
+ expect(JSON.stringify(view.toJSON())).not.toMatch(/Closed Deal|Done Deal|35%|40%|Teams dashboard/);
+ const search=view.root.findByProps({placeholder:'Search client name, ID or saved details'});
+ const reports=()=>m.fetch.mock.calls.filter(([url])=>url.startsWith('/api/workspace/reports?')).length;
+ const before=reports();
+ await act(async()=>search.props.onChange({target:{value:'searchable'}}));
+ await act(async()=>{await vi.advanceTimersByTimeAsync(300);});
+ expect(m.fetch.mock.calls.some(([url])=>url.includes('search=searchable'))).toBe(true);
+ expect(reports()).toBe(before);
+ await act(async()=>view.root.findAllByType('button').find(b=>b.children.includes('Open client'))!.props.onClick());
+ expect(view.root.findByProps({role:'dialog'})).toBeTruthy();
+ expect(view.root.findAllByProps({href:'/dashboard/workspace?view=sales&contact_id=client'}).length).toBeGreaterThan(0);
+});
+it('uses the Team Leader’s selected Philippine date for daily results and keeps the drawer collapsed until requested',async()=>{
+ await render('team_leader','view=dashboard');
+ expect(view.root.findByType('h1').children).toEqual(['Teams dashboard']);
+ expect(m.fetch.mock.calls.some(([u])=>u.startsWith('/api/workspace/context?view=dashboard'))).toBe(true);
+ expect(m.fetch.mock.calls.some(([u])=>u.startsWith('/api/workspace?')||u.startsWith('/api/workspace/contacts?'))).toBe(false);
+ await act(async()=>view.root.findByProps({type:'date'}).props.onChange({target:{value:'2026-11-20'}}));
+ expect(m.fetch.mock.calls.some(([url])=>url.includes('from=2026-11-20&to=2026-11-20&date=2026-11-20'))).toBe(true);
+ expect(JSON.stringify(view.toJSON())).not.toContain('Verified payments & current balances');
+ await act(async()=>view.root.findAllByProps({'aria-expanded':false}).find(b=>b.findAllByType('span').some(span=>span.children.includes('Detailed team results')))!.props.onClick());
+ expect(JSON.stringify(view.toJSON())).toContain('Verified payments & current balances');
 });
