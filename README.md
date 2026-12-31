@@ -2,6 +2,8 @@ Current Suno financial workflow: **Sales & payments**, with staff earning **20% 
 
 # Sunochatbot
 
+The optional [Studio order workflow](docs/suno-studio.md) connects completed Messenger briefs to lyric and song review, trimmed previews, Sales and staff handoff. The guide covers the direct Studio Order API, scheduled polling, payment checks and legacy desktop orders.
+
 The [December 17 history upgrade](docs/suno-history.md) adds local sharding, lossless event retention, calendar compaction and Owner storage checks. The database migration is installed. The production website returned Vercel HTTP 402 during verification. The new application changes are local pending hosting recovery.
 
 The Veo management workspace integrated into the existing [Sunochatbot](https://sunochatbot.vercel.app) application. This repository deploys to the **sunochatbot** Vercel project and the existing Suno CRM database.

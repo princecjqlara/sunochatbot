@@ -1,5 +1,6 @@
 'use client';
 import WorkspaceAreas from './WorkspaceAreas';
+import SunoStudioQueue from './SunoStudioQueue';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -23,7 +24,9 @@ export default function SunoSongWork(){
  return <div className="dashboard-page space-y-6"><header><p className="text-xs uppercase tracking-widest">SUNO / Song work</p><h1 className="mt-2 text-3xl font-bold">Song work & revisions</h1><p className="mt-2 text-sm text-slate-600">Track work on recorded song sales. Reported sent is a staff declaration; it does not confirm client receipt or verify payment.</p></header>
  <WorkspaceAreas role={report?.scope?.role} view={'songs'} />
  <div className="grid gap-3 sm:grid-cols-3"><label>Page<select className={field} value={page} onChange={e=>{setPage(e.target.value);setOffset(0);}}><option value="">All assigned Pages</option>{pages.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Work status<select className={field} value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);}}><option value="all">All statuses</option>{Object.entries(names).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="self-end rounded border px-4 py-2 disabled:opacity-40" disabled={busy} onClick={()=>setRetry(v=>v+1)}>Refresh work</button></div>
+ {!saleId&&<SunoStudioQueue key={page} page={page} refresh={retry} />}
  {saleId&&<Link className="text-sm underline" href="/dashboard/workspace?view=songs">Show all songs</Link>}
+ <h2 className="text-xl font-bold">Recorded song work</h2>
  {error&&<p role="alert" className="rounded border border-red-200 p-4 text-red-700">{error} <button className="underline" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>}{notice&&<p role="status" className="rounded border border-green-200 p-4">{notice}</p>}
  {!report&&!error&&<p role="status">Loading song work…</p>}
  {report&&<>{report.items.map((item:any)=><article className="space-y-4 rounded border bg-white p-5" key={item.sale_id}><header><h2 className="text-xl font-bold">{item.contact_name||'Client'} · {item.description}</h2><p className="mt-2 text-sm">{item.page_name} · Current Makata: {item.assignee_name} · {names[item.status]}</p><p className="mt-1 text-xs text-slate-500">Sale ID: {item.sale_id}. Recorded earnings recipient: {item.payee_name}. A work reassignment keeps the sale’s original financial attribution.</p></header>

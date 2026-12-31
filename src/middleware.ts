@@ -37,6 +37,15 @@ export async function middleware(request: NextRequest) {
         }
     }
     const backgroundResumeAt = Date.parse(process.env.VEO_BACKGROUND_PAUSED_UNTIL || '');
+    // Both Studio workers have dedicated credentials, checked again by their routes.
+    if ((path === '/api/studio/desk' || path === '/api/studio/tick') && request.method === 'POST') {
+        if (backgroundResumeAt > Date.now()) return NextResponse.json({ error: 'Background work paused' }, {status:503});
+        const secret = path === '/api/studio/tick' ? process.env.SUNO_STUDIO_TICK_SECRET : process.env.SUNO_STUDIO_DESK_SECRET;
+        if (!secret || secret.length < 32 || request.headers.get('authorization') !== 'Bearer ' + secret) {
+            return NextResponse.json({ error: 'Unauthorized' }, {status:401});
+        }
+        return NextResponse.next();
+    }
     const retainedWorker = process.env.SUNO_RETAINED_RUNTIME_ENABLED === 'true' && [
         '/api/cron/follow-up-automations', '/api/cron/campaign-scheduled', '/api/cron/campaign-loop',
         '/api/cron/exports', '/api/cron/messaging-auto-tag', '/api/cron/sync'

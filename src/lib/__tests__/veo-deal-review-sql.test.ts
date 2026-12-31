@@ -16,7 +16,8 @@ beforeAll(async()=>{
  await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA extensions;CREATE SCHEMA cron;CREATE TABLE cron.job(jobid bigint GENERATED ALWAYS AS IDENTITY,jobname text,schedule text,command text);CREATE FUNCTION cron.schedule(text,text,text) RETURNS bigint LANGUAGE sql AS 'INSERT INTO cron.job(jobname,schedule,command) VALUES($1,$2,$3) RETURNING jobid';CREATE FUNCTION cron.unschedule(bigint) RETURNS boolean LANGUAGE sql AS 'DELETE FROM cron.job WHERE jobid=$1 RETURNING true';`);
  // Keep the inherited protocol reference independent of Suno's business policy.
  // A separate integration below applies the Suno adapter to this full schema.
- for(const m of schemaMigrationPlan().filter(m=>!['202611200101_suno_direct_sales.sql','202611200102_suno_sales_song_work.sql','202611280101_suno_sales_extras.sql'].includes(m.name)))await db.exec(m.sql.replace(/CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;/g,'-- stub'));
+ // Studio depends on direct Sales. Install it with that adapter in the integration below.
+ for(const m of schemaMigrationPlan().filter(m=>!['202611200101_suno_direct_sales.sql','202611200102_suno_sales_song_work.sql','202611280101_suno_sales_extras.sql','202612290101_suno_studio.sql','202612290102_suno_studio_staff.sql'].includes(m.name)))await db.exec(m.sql.replace(/CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;/g,'-- stub'));
  await db.query("INSERT INTO users(id,email,name,password_hash) VALUES($1,'owner@example.com','Owner','test')",[owner]);
  await db.query("INSERT INTO pages(id,fb_page_id,name,access_token) VALUES($1,'111','Test Page','test')",[page]);await db.query('INSERT INTO user_pages(user_id,page_id) VALUES($1,$2)',[owner,page]);
  await db.exec('BEGIN');tenant=await rpc('veo_launch',[owner,[page]]);
@@ -29,6 +30,8 @@ it('integrates direct Suno sales and 20/50/20 earnings with real workspace autho
  const sql=readFileSync('supabase/migrations/202611200101_suno_direct_sales.sql','utf8').replace(/^BEGIN;\s*$/m,'').replace(/^COMMIT;\s*$/m,'');
  await db.exec(sql);await db.exec(readFileSync('supabase/migrations/202611200102_suno_sales_song_work.sql','utf8').replace(/^BEGIN;\s*$/m,'').replace(/^COMMIT;\s*$/m,''));await db.exec('CREATE TABLE IF NOT EXISTS app_private.suno_retained_runtime_installation(id integer)');
  await rpc('suno_confirm_earnings_policy',[owner,'suno_direct_sales_v1']);
+ for(const migration of schemaMigrationPlan().filter(m=>m.name.startsWith('20261229010')))await db.exec(migration.sql);
+ expect((await rpc('suno_studio_report',[owner,page,'all','all','all','all',0])).total).toBe(0);
  const sale=await rpc('suno_sale_action',[member,'sale',JSON.stringify({request_id:id(seq++),page_id:page,contact_id:client,payee_id:member,description:'Suno song',currency:'PHP',amount_minor:50000})]);
  const common={sale_id:sale.sale_id,confirmed:true,occurred_at:new Date().toISOString()};
  const song=await rpc('suno_sale_action',[member,'payment',JSON.stringify({...common,request_id:id(seq++),kind:'song',charge_id:sale.charge_id,amount_minor:50000,reference:'SONG-RECEIPT'})]);expect(song.commission_minor).toBe(10000);

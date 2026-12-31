@@ -221,14 +221,15 @@ function decodeDriveHtmlText(value: string) {
         .trim();
 }
 
-async function listPublicFolderEntries(folderId: string) {
+export async function listPublicFolderEntries(folderId: string, timeoutMs = 30_000) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30_000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
         const response = await fetch(
             `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#grid`,
             {
                 headers: { 'User-Agent': 'Mozilla/5.0 (compatible; VeoBot-Drive-Indexer/1.0)' },
+                cache: 'no-store',
                 signal: controller.signal
             }
         );
