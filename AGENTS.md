@@ -1,6 +1,6 @@
 # Suno application boundary
 
-This checkout is the maintained Suno app: repository `princecjqlara/sunochatbot`, release branch `codex/suno-complete-workspace`, Vercel project `sunochatbot` (`prj_fEYB4LrOg8ieH4N3mfQnDjU7cyeM`), https://sunochatbot.vercel.app. Its database is `cxgynadprukyeuqbchbs`. TOKKOdev and the setup-only `suno-system` project are separate applications.
+This checkout is the maintained Suno app: repository `princecjqlara/sunochatbot`, release branch `codex/suno-complete-workspace`, Vercel project `sunoworkspace` (`prj_fD3fe9c3w9SDQ8bTeeztKa3t8avP`), https://sunoworkspace.vercel.app. Its database is `cxgynadprukyeuqbchbs`. TOKKOdev and the setup-only `suno-system` project are separate applications.
 
 - Preserve `src/legacy-runtime` and verify it with `node scripts/verify-retained-chatbot.mjs`. Do not replace the Suno chatbot with the Veo engine.
 - Suno uses direct Sales. Staff shares are 20% of verified song payments, 50% of tips and additional service payments, and 20% of revision fees. Do not expose Veo Closed/Done targets, 35%/40% salary, or quota-based incentives as Suno policy.

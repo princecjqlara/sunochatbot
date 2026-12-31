@@ -7,7 +7,7 @@ import { ToastProvider } from '@/components/Toast';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Suno Chatbot System',
+  title: 'Suno Workspace',
   description: 'Your SUNO clients, sales, teams, and reports in one workspace.',
 };
 

@@ -9,7 +9,7 @@ if (process.argv.includes('--check')) {
     console.log('Studio scheduler configured. Dispatch enabled: '+(env.SUNO_STUDIO_ENABLED==='true'))
 } else if (env.SUNO_STUDIO_ENABLED==='true') {
     try {
-        const result=await fetch('https://sunochatbot.vercel.app/api/studio/tick',{
+        const result=await fetch('https://sunoworkspace.vercel.app/api/studio/tick',{
             method:'POST',headers:{authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(48000)
         })
         const data=await result.json()

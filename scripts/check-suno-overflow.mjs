@@ -68,7 +68,7 @@ try {
     }
     if(!installed || !scheduled || !report.overflow.enabled)report.attention.push('automatic_overflow_inactive');
     await db.query('ROLLBACK');
-    const response=await fetch('https://sunochatbot.vercel.app/api/workspace/storage-health',
+    const response=await fetch('https://sunoworkspace.vercel.app/api/workspace/storage-health',
         {method:'GET',redirect:'error',signal:AbortSignal.timeout(10000)});
     report.public_site={anonymous_status:response.status,provider_error:response.headers.get('x-vercel-error')};
     await response.body?.cancel();

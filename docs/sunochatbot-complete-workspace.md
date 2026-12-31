@@ -1,4 +1,4 @@
-The release adds the Veo management workspace to the actual Sunochatbot project while retaining Suno's original chatbot implementation from commit 743ca57879e396e3c715ae5a2a59f2fa682fab6f.
+The release adds the Veo management workspace to Suno Workspace while retaining Suno's original chatbot implementation from commit 743ca57879e396e3c715ae5a2a59f2fa682fab6f.
 
 The workspace includes role-based navigation, accounts and teams, Page assignments, contact profiles, intake and editor queues, readiness and availability, calendar and capacity, reviewed deals and receipt evidence, orders and payments, salary and incentives, budgets and ads reporting, Telegram integration, staff access and discipline, audit history, storage protection and background processing. The original chatbot settings screen, replies, knowledge, media, follow-ups and delivery implementation remain embedded and tested under `src/legacy-runtime`.
 

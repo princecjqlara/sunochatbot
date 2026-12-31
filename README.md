@@ -1,12 +1,12 @@
 Current Suno financial workflow: **Sales & payments**, with staff earning **20% of song payments, 50% of tips and additional service payments, and 20% of paid revision fees**. See [Suno direct sales](docs/suno-direct-sales.md). This supersedes older notes about choosing Veo commission or Closed/Done targets. The retained Suno chatbot is unchanged.
 
-# Sunochatbot
+# Suno Workspace
 
 The optional [Studio order workflow](docs/suno-studio.md) connects completed Messenger briefs to lyric and song review, trimmed previews, Sales and staff handoff. The guide covers the direct Studio Order API, scheduled polling, payment checks and legacy desktop orders.
 
-The [December 17 history upgrade](docs/suno-history.md) adds local sharding, lossless event retention, calendar compaction and Owner storage checks. The database migration is installed. The production website returned Vercel HTTP 402 during verification. The new application changes are local pending hosting recovery.
+The [December 17 history upgrade](docs/suno-history.md) adds local sharding, lossless event retention, calendar compaction and Owner storage checks. The database migration is installed.
 
-The Veo management workspace integrated into the existing [Sunochatbot](https://sunochatbot.vercel.app) application. This repository deploys to the **sunochatbot** Vercel project and the existing Suno CRM database.
+[Suno Workspace](https://sunoworkspace.vercel.app) uses the `sunoworkspace` Vercel project and the existing Suno CRM database.
 
 The workspace provides accounts and teams, Page access, contacts and profiles, intake and editor queues, calendars and capacity, receipt and deal review, orders and payments, earnings and incentives, budgets and ad reports, Telegram integration, staff controls, audit history and storage management. See [release details and operational prerequisites](docs/sunochatbot-complete-workspace.md).
 
@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-Provide local configuration through an ignored `.env.local`; `.env.example` documents the keys. Never commit credentials. The production site is `https://sunochatbot.vercel.app`; the earlier `suno-system` setup deployment is not the production destination.
+Provide local configuration through an ignored `.env.local`; `.env.example` documents the keys. Never commit credentials. The production site is `https://sunoworkspace.vercel.app`.
 
 ## Verification
 

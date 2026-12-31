@@ -1,7 +1,7 @@
-# Sunochatbot login and workspace UI
+# Suno Workspace login and workspace UI
 
-This release targets the existing `sunochatbot` Vercel project and
-`sunochatbot.vercel.app`. The baseline commit `258e810` captures 317 source,
+This release targets the existing `sunoworkspace` Vercel project and
+`sunoworkspace.vercel.app`. The baseline commit `258e810` captures 317 source,
 configuration and database files verified against the prior live deployment
 `dpl_AkzRfT39GBmfPNQasViVVkDhMoVZ`.
 

@@ -1,8 +1,8 @@
-# Separate Suno production deployment
+# Suno Workspace production deployment
 
-The web project is `suno-system` in the existing Vercel team. Its source is the audited Suno branch of `princecjqlara/sunochatbot`; publishing this project does not replace the existing `sunochatbot` project. Vercel runs the complete release regression gate before the Next.js production build.
+Deploy the reviewed release branch of `princecjqlara/sunochatbot` to the `sunoworkspace` Vercel project in the `sunoworkspace` team. Its production origin is https://sunoworkspace.vercel.app. Vercel runs the release tests before the production build.
 
-## Publication and activation
+## Historical setup and activation checklist
 
 The initial production environment uses `SUNO_DEPLOYMENT_STAGE=setup`. The home page explains that account migration and bot connection are unfinished. Auth session/provider/CSRF bootstrap remains available. Other application APIs, webhook ingestion and credential sign-in return `SUNO_SETUP_PENDING` before reaching the database. Every cron still requires its secret; authenticated schedules skip work with `reason=suno_setup_pending`.
 

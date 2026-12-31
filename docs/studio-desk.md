@@ -13,7 +13,7 @@ $studio = 'C:\path\to\sunogenerate'
 & "$studio\api\Cloud.ps1" WatchStatus
 # If needed
 & "$studio\api\Cloud.ps1" StartWatch
-.\scripts\studio-desk.ps1 -StudioRoot $studio -Origin https://sunochatbot.vercel.app -Watch
+.\scripts\studio-desk.ps1 -StudioRoot $studio -Origin https://sunoworkspace.vercel.app -Watch
 ```
 
 The desk polls every 30 seconds and schedules the CRM worker after each successful claim request, including an empty claim. Omitting `-Watch` performs one pass. Keep one bridge running on the same PC and checkout. The ignored `.private/studio-desk` directory holds initial brief hashes used to detect edits. Stop the desk with Ctrl+C. If the bridge or PC is offline, both intake processing and reminders wait for the next poll.
